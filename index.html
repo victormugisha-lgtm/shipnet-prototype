@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShipNet - Proof of Work</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        :root {
+            --apple-bg: #F5F5F7;
+            --apple-card: #FFFFFF;
+            --apple-text-main: #1D1D1F;
+            --apple-text-muted: #86868B;
+            --apple-blue: #0A66C2; /* LinkedIn Blue */
+            --apple-blue-hover: #004182;
+            --apple-green: #34C759;
+            --shadow-soft: 0 4px 24px rgba(0, 0, 0, 0.04);
+            --shadow-hover: 0 10px 40px rgba(0, 0, 0, 0.08);
+        }
+
+        /* Dark Mode Variables */
+        body.dark-mode {
+            --apple-bg: #000000;
+            --apple-card: #1C1C1E;
+            --apple-text-main: #F5F5F7;
+            --apple-text-muted: #A1A1A6;
+            --apple-blue: #0A84FF;
+            --apple-blue-hover: #0070E0;
+            --shadow-soft: 0 4px 24px rgba(0, 0, 0, 0.4);
+            --shadow-hover: 0 10px 40px rgba(0, 0, 0, 0.6);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--apple-bg);
+            color: var(--apple-text-main);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        h1, h2, h3, .tracking-tight { letter-spacing: -0.02em; }
+        
+        .apple-card {
+            background-color: var(--apple-card);
+            border-radius: 16px; /* Slightly squarer like LinkedIn */
+            box-shadow: var(--shadow-soft);
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        
+        .apple-card:hover { box-shadow: var(--shadow-hover); }
+
+        .glass-nav {
+            background-color: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+            transition: background-color 0.3s ease;
+        }
+        
+        body.dark-mode .glass-nav {
+            background-color: rgba(28, 28, 30, 0.85);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        body.dark-mode .mesh-cover { background: linear-gradient(120deg, #1A1A24 0%, #000000 100%); }
+        body.dark-mode .bg-white { background-color: var(--apple-card); }
+        body.dark-mode .bg-\[\#F5F5F7\] { background-color: #2C2C2E; }
+        body.dark-mode .border-black\/5 { border-color: rgba(255,255,255,0.1); }
+        body.dark-mode .text-\[\#5E5E5E\] { color: #A1A1A6; }
+        body.dark-mode .text-\[\#1D1D1F\] { color: #F5F5F7; }
+
+        .apple-btn-primary { background-color: var(--apple-blue); color: white; border-radius: 999px; transition: all 0.2s ease; cursor: pointer; }
+        .apple-btn-primary:hover { background-color: var(--apple-blue-hover); transform: scale(0.98); }
+        
+        .apple-btn-secondary { background-color: rgba(0, 0, 0, 0.05); color: var(--apple-text-main); border-radius: 999px; transition: all 0.2s ease; cursor: pointer; }
+        .apple-btn-secondary:hover { background-color: rgba(0, 0, 0, 0.08); transform: scale(0.98); }
+
+        .nav-item { color: var(--apple-text-muted); transition: all 0.2s ease; position: relative; cursor: pointer; }
+        .nav-item:hover { color: var(--apple-text-main); }
+        .nav-item.active { color: var(--apple-text-main); font-weight: 600; }
+        .nav-item.active::after {
+            content: ''; position: absolute; bottom: -1px; left: 0; right: 0; height: 2px;
+            background-color: var(--apple-text-main); border-radius: 2px 2px 0 0;
+        }
+
+        .fade-in { animation: fadeIn 0.3s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+        .view-section { display: none; opacity: 0; }
+        .view-section.active { display: grid; opacity: 1; }
+
+        .mesh-cover { background: linear-gradient(120deg, #a1c4fd 0%, #c2e9fb 100%); }
+
+        .fleeks-magic-btn {
+            background: linear-gradient(135deg, #000000 0%, #333333 100%);
+            color: white; border-radius: 999px; box-shadow: 0 4px 14px rgba(0,0,0,0.15);
+            transition: all 0.3s ease; position: relative; overflow: hidden; cursor: pointer;
+        }
+        .fleeks-magic-btn:hover { transform: scale(0.98); }
+
+        /* Modal styles */
+        .modal-overlay { background-color: rgba(0, 0, 0, 0.4); backdrop-filter: blur(8px); }
+        
+        /* Toast */
+        #toast { transform: translateY(-150%); transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+        #toast.show { transform: translateY(0); }
+
+        .action-btn { color: #5E5E5E; }
+        .action-btn:hover { background-color: rgba(0,0,0,0.05); color: #1D1D1F; }
+        .action-btn.liked { color: var(--apple-blue); font-weight: 600; }
+        .action-btn.liked i { fill: var(--apple-blue); color: var(--apple-blue); }
+    </style>
+</head>
+<body class="selection:bg-blue-100 selection:text-blue-900 pb-20">
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-6 left-1/2 transform -translate-x-1/2 z-[200] bg-[#1D1D1F] text-white px-6 py-3 rounded-full shadow-2xl flex items-center space-x-2 font-medium text-[14px]">
+        <i data-lucide="check-circle" class="w-4 h-4 text-green-400"></i>
+        <span id="toast-message">Successfully published to your Proof of Work.</span>
+    </div>
+
+    <!-- Create Post Modal -->
+    <div id="post-modal" class="fixed inset-0 z-[100] hidden items-center justify-center">
+        <div class="absolute inset-0 modal-overlay transition-opacity" onclick="closePostModal()"></div>
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 z-10 transform transition-all scale-95 opacity-0 flex flex-col" id="post-modal-content">
+            <div class="flex justify-between items-center p-5 border-b border-black/5">
+                <h3 class="text-[18px] font-semibold text-[#1D1D1F]">Create Update</h3>
+                <button onclick="closePostModal()" class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-[#F5F5F7] transition-colors text-[#86868B]"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-5">
+                <div class="flex space-x-4">
+                    <img src="https://api.dicebear.com/7.x/notionists/svg?seed=Brainiac" class="h-12 w-12 rounded-full bg-slate-100 border border-black/5" alt="Profile">
+                    <textarea id="post-textarea" placeholder="What are you building or shipping today?" class="flex-1 bg-transparent border-none text-[16px] focus:outline-none placeholder:text-[#86868B] text-[#1D1D1F] resize-none h-32" autofocus></textarea>
+                </div>
+            </div>
+            <div class="p-4 bg-[#F5F5F7] rounded-b-2xl border-t border-black/5 flex justify-between items-center">
+                <div class="flex space-x-2">
+                    <button class="w-10 h-10 flex items-center justify-center rounded-full text-[#5E5E5E] hover:bg-black/5 transition-colors"><i data-lucide="image" class="w-5 h-5"></i></button>
+                    <button class="w-10 h-10 flex items-center justify-center rounded-full text-[#5E5E5E] hover:bg-black/5 transition-colors"><i data-lucide="github" class="w-5 h-5"></i></button>
+                </div>
+                <button onclick="publishPost()" class="apple-btn-primary px-5 py-2 text-[15px] font-medium shadow-sm">Post</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Profile Modal -->
+    <div id="edit-modal" class="fixed inset-0 z-[100] hidden items-center justify-center">
+        <div class="absolute inset-0 modal-overlay transition-opacity" onclick="closeEditModal()"></div>
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm mx-4 z-10 transform transition-all scale-95 opacity-0 flex flex-col" id="edit-modal-content">
+            <div class="flex justify-between items-center p-5 border-b border-black/5">
+                <h3 class="text-[18px] font-semibold text-[#1D1D1F]">Edit Intro</h3>
+                <button onclick="closeEditModal()" class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-[#F5F5F7] text-[#86868B]"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div>
+                    <label class="block text-[13px] font-medium text-[#5E5E5E] mb-1">First & Last Name*</label>
+                    <input type="text" id="edit-name-input" class="w-full bg-white border border-gray-300 rounded-md px-3 py-2 text-[15px] focus:outline-none focus:ring-1 focus:ring-[#0A66C2] focus:border-[#0A66C2]">
+                </div>
+                <div>
+                    <label class="block text-[13px] font-medium text-[#5E5E5E] mb-1">Headline*</label>
+                    <input type="text" id="edit-role-input" class="w-full bg-white border border-gray-300 rounded-md px-3 py-2 text-[15px] focus:outline-none focus:ring-1 focus:ring-[#0A66C2] focus:border-[#0A66C2]">
+                </div>
+            </div>
+            <div class="p-4 border-t border-black/5 flex justify-end">
+                <button onclick="saveProfile()" class="apple-btn-primary px-5 py-2 text-[15px] font-medium">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="glass-nav sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-2 mr-8 cursor-pointer" onclick="switchTab('feed', 'nav-feed')">
+                    <div class="w-8 h-8 bg-[#0A66C2] rounded-md flex items-center justify-center shadow-sm">
+                        <i data-lucide="rocket" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <span class="text-[20px] font-bold text-[#1D1D1F]">ShipNet</span>
+                </div>
+                
+                <div class="hidden md:flex space-x-6 lg:space-x-8 h-full flex-1 justify-center">
+                    <button onclick="switchTab('feed', 'nav-feed')" id="nav-feed" class="nav-item active h-full flex flex-col items-center justify-center text-[13px] w-16">
+                        <i data-lucide="home" class="w-5 h-5 mb-1"></i> <span class="hidden md:block">Home</span>
+                    </button>
+                    <button onclick="switchTab('talent', 'nav-talent')" id="nav-talent" class="nav-item h-full flex flex-col items-center justify-center text-[13px] w-20">
+                        <i data-lucide="users" class="w-5 h-5 mb-1"></i> <span class="hidden md:block">Network</span>
+                    </button>
+                    <button onclick="switchTab('messaging', 'nav-messaging')" id="nav-messaging" class="nav-item h-full flex flex-col items-center justify-center text-[13px] w-16 relative">
+                        <i data-lucide="message-square" class="w-5 h-5 mb-1"></i> 
+                        <span class="hidden md:block">Messaging</span>
+                    </button>
+                    <button onclick="switchTab('notifications', 'nav-notifications')" id="nav-notifications" class="nav-item h-full flex flex-col items-center justify-center text-[13px] w-24 relative">
+                        <i data-lucide="bell" class="w-5 h-5 mb-1"></i> 
+                        <span class="absolute top-2 right-6 bg-[#CC1016] text-white text-[10px] font-bold px-1.5 rounded-full">3</span>
+                        <span class="hidden md:block">Notifications</span>
+                    </button>
+                    <button onclick="openProfile('brainiac')" id="nav-profile" class="nav-item h-full flex flex-col items-center justify-center text-[13px] w-16">
+                        <i data-lucide="user-circle" class="w-5 h-5 mb-1"></i> <span class="hidden md:block">Me</span>
+                    </button>
+                </div>
+
+                <div class="flex items-center space-x-4">
+                    <button onclick="toggleDarkMode()" class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[#5E5E5E] transition-colors" title="Toggle Dark Mode">
+                        <i data-lucide="moon" id="dark-mode-icon" class="w-5 h-5"></i>
+                    </button>
+                    <button onclick="openPostModal()" class="apple-btn-primary px-5 py-2 text-[14px] font-medium flex items-center shadow-sm">
+                        <i data-lucide="plus" class="w-4 h-4 mr-1"></i> Post Update
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- MAIN VIEWS CONTAINER -->
+    <div class="max-w-6xl mx-auto px-4 py-8">
+
+        <!-- ==================== VIEW 1: THE FEED ==================== -->
+        <div id="view-feed" class="view-section active grid-cols-1 md:grid-cols-12 gap-6 fade-in">
+            
+            <!-- Left Sidebar Profile (LinkedIn style) -->
+            <div class="hidden md:block md:col-span-3">
+                <div class="apple-card overflow-hidden">
+                    <div class="h-16 mesh-cover cursor-pointer" onclick="openProfile('brainiac')"></div>
+                    <div class="px-4 pb-4 flex flex-col items-center text-center -mt-8 relative">
+                        <img id="sidebar-avatar" src="https://api.dicebear.com/7.x/notionists/svg?seed=Brainiac" class="w-16 h-16 rounded-full border-2 border-white bg-slate-100 shadow-sm cursor-pointer hover:scale-105 transition-transform" alt="Profile" onclick="openProfile('brainiac')">
+                        <h2 id="sidebar-name" class="text-[16px] font-semibold text-[#1D1D1F] mt-2 cursor-pointer hover:underline" onclick="openProfile('brainiac')">Brainiac One</h2>
+                        <p id="sidebar-role" class="text-[12px] text-[#5E5E5E] mt-1 line-clamp-2">Building Fleeks AI.</p>
+                    </div>
+                    <div class="border-t border-black/5 p-4 text-[12px] font-medium text-[#5E5E5E] cursor-pointer hover:bg-gray-50 transition-colors">
+                        <div class="flex justify-between items-center mb-1">
+                            <span>Profile viewers</span>
+                            <span class="text-[#0A66C2]">142</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span>Post impressions</span>
+                            <span class="text-[#0A66C2]">3,421</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Feed Content -->
+            <div class="md:col-span-6 space-y-6">
+                
+                <!-- ZERO FRICTION WIDGET -->
+                <div id="fleeks-magic-widget" class="apple-card p-1 border-2 border-transparent" style="background: linear-gradient(white, white) padding-box, linear-gradient(135deg, #a855f7, #3b82f6) border-box;">
+                    <div class="bg-white rounded-[14px] p-5">
+                        <div class="flex items-start space-x-3">
+                            <div class="w-10 h-10 rounded-full bg-black flex items-center justify-center shrink-0 shadow-md cursor-pointer hover:scale-105 transition-transform">
+                                <i data-lucide="sparkles" class="w-5 h-5 text-white"></i>
+                            </div>
+                            <div class="flex-1">
+                                <h3 class="text-[15px] font-semibold text-[#1D1D1F] tracking-tight">Fleeks detected a live deployment</h3>
+                                <p class="text-[13px] text-[#5E5E5E] mt-0.5 mb-3">You just deployed <span class="font-mono text-black bg-slate-100 px-1 rounded">ShipNet-v2</span>. Should I generate an update?</p>
+                                
+                                <div class="bg-[#F5F5F7] rounded-lg p-3 mb-3 relative text-[13px] italic text-[#1D1D1F]">
+                                    "Just shipped v2 of ShipNet. Swapped the frontend to Vite and deployed via Fleeks Cloud. Load times are down 40%."
+                                </div>
+                                
+                                <div class="flex space-x-2">
+                                    <button onclick="publishMagicDraft()" class="fleeks-magic-btn px-4 py-1.5 text-[13px] font-medium flex items-center">
+                                        <i data-lucide="zap" class="w-3.5 h-3.5 mr-1 text-yellow-400"></i> Auto-Publish
+                                    </button>
+                                    <button onclick="openPostModal('Just shipped v2 of ShipNet. Swapped the frontend to Vite and deployed via Fleeks Cloud. Load times are down 40% 🚀')" class="apple-btn-secondary px-4 py-1.5 text-[13px] font-medium">Edit</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Feed Composer -->
+                <div class="apple-card p-4">
+                    <div class="flex space-x-3 items-center">
+                        <img src="https://api.dicebear.com/7.x/notionists/svg?seed=Brainiac" class="h-12 w-12 rounded-full border border-black/5 cursor-pointer hover:opacity-80 transition-opacity" alt="Profile" onclick="openProfile('brainiac')">
+                        <button onclick="openPostModal()" class="flex-1 text-left bg-white border border-gray-300 hover:bg-gray-50 rounded-full px-5 py-3 text-[14px] text-[#5E5E5E] font-medium transition-colors">Start a post, share your work...</button>
+                    </div>
+                    <div class="flex justify-around items-center pt-3 mt-3 border-t border-black/5">
+                        <button class="flex items-center space-x-2 p-2 rounded-md hover:bg-black/5 text-[#5E5E5E] transition-colors"><i data-lucide="image" class="w-5 h-5 text-[#378FE9]"></i><span class="text-[14px] font-medium">Media</span></button>
+                        <button class="flex items-center space-x-2 p-2 rounded-md hover:bg-black/5 text-[#5E5E5E] transition-colors"><i data-lucide="github" class="w-5 h-5 text-[#1D1D1F]"></i><span class="text-[14px] font-medium">Repo</span></button>
+                        <button class="flex items-center space-x-2 p-2 rounded-md hover:bg-black/5 text-[#5E5E5E] transition-colors"><i data-lucide="file-text" class="w-5 h-5 text-[#E06847]"></i><span class="text-[14px] font-medium">Article</span></button>
+                    </div>
+                </div>
+
+                <!-- DYNAMIC FEED POSTS CONTAINER -->
+                <div id="feed-posts-container" class="space-y-4">
+                    <!-- Javascript populates posts here on load -->
+                </div>
+            </div>
+
+            <!-- Right Sidebar Widgets -->
+            <div class="hidden md:block md:col-span-3 space-y-4">
+                
+                <!-- ShipNet News -->
+                <div class="apple-card p-5">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-[16px] font-semibold text-[#1D1D1F]">ShipNet News</h3>
+                        <i data-lucide="info" class="w-4 h-4 text-[#86868B]"></i>
+                    </div>
+                    <ul class="space-y-4 text-[14px]">
+                        <li class="cursor-pointer group flex items-start">
+                            <span class="text-[#1D1D1F] mr-2 mt-2 w-1.5 h-1.5 rounded-full bg-[#1D1D1F] shrink-0"></span>
+                            <div>
+                                <p class="font-semibold text-[#1D1D1F] group-hover:text-[#0A66C2] group-hover:underline leading-tight">AI agents replace boilerplate code</p>
+                                <p class="text-[12px] text-[#5E5E5E] mt-0.5">Top news • 14,293 readers</p>
+                            </div>
+                        </li>
+                        <li class="cursor-pointer group flex items-start">
+                            <span class="text-[#1D1D1F] mr-2 mt-2 w-1.5 h-1.5 rounded-full bg-[#1D1D1F] shrink-0"></span>
+                            <div>
+                                <p class="font-semibold text-[#1D1D1F] group-hover:text-[#0A66C2] group-hover:underline leading-tight">Hybrid local-cloud development on the rise</p>
+                                <p class="text-[12px] text-[#5E5E5E] mt-0.5">12h ago • 8,102 readers</p>
+                            </div>
+                        </li>
+                        <li class="cursor-pointer group flex items-start">
+                            <span class="text-[#1D1D1F] mr-2 mt-2 w-1.5 h-1.5 rounded-full bg-[#1D1D1F] shrink-0"></span>
+                            <div>
+                                <p class="font-semibold text-[#1D1D1F] group-hover:text-[#0A66C2] group-hover:underline leading-tight">Developers shift focus to system architecture</p>
+                                <p class="text-[12px] text-[#5E5E5E] mt-0.5">1d ago • 5,431 readers</p>
+                            </div>
+                        </li>
+                    </ul>
+                    <button class="flex items-center text-[13px] font-semibold text-[#5E5E5E] mt-4 hover:bg-gray-100 px-2 py-1 rounded-md transition-colors -ml-2">Show more <i data-lucide="chevron-down" class="w-4 h-4 ml-1"></i></button>
+                </div>
+
+                <!-- Today's Puzzles -->
+                <div class="apple-card p-5">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-[16px] font-semibold text-[#1D1D1F]">Today's puzzles</h3>
+                        <i data-lucide="info" class="w-4 h-4 text-[#86868B]"></i>
+                    </div>
+                    <ul class="space-y-4">
+                        <li class="cursor-pointer group flex items-center justify-between">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-10 h-10 rounded-md bg-[#FCE7F3] flex items-center justify-center border border-black/5 group-hover:scale-105 transition-transform">
+                                    <i data-lucide="crown" class="w-5 h-5 text-[#DB2777]"></i>
+                                </div>
+                                <div>
+                                    <p class="text-[14px] font-semibold text-[#1D1D1F] group-hover:text-[#0A66C2] group-hover:underline">Queens</p>
+                                    <p class="text-[12px] text-[#5E5E5E]">Crown each region</p>
+                                </div>
+                            </div>
+                            <i data-lucide="chevron-right" class="w-5 h-5 text-[#86868B]"></i>
+                        </li>
+                        <li class="cursor-pointer group flex items-center justify-between">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-10 h-10 rounded-md bg-[#E0F2FE] flex items-center justify-center border border-black/5 group-hover:scale-105 transition-transform">
+                                    <i data-lucide="hash" class="w-5 h-5 text-[#0284C7]"></i>
+                                </div>
+                                <div>
+                                    <p class="text-[14px] font-semibold text-[#1D1D1F] group-hover:text-[#0A66C2] group-hover:underline">Tango</p>
+                                    <p class="text-[12px] text-[#5E5E5E]">Harmonize the grid</p>
+                                </div>
+                            </div>
+                            <i data-lucide="chevron-right" class="w-5 h-5 text-[#86868B]"></i>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Footer Links -->
+                <div class="text-center text-[12px] text-[#5E5E5E] space-y-2 mt-6">
+                    <div class="flex justify-center space-x-3">
+                        <span class="hover:text-[#0A66C2] hover:underline cursor-pointer">About</span>
+                        <span class="hover:text-[#0A66C2] hover:underline cursor-pointer">Accessibility</span>
+                        <span class="hover:text-[#0A66C2] hover:underline cursor-pointer">Help Center</span>
+                    </div>
+                    <div class="flex justify-center space-x-3">
+                        <span class="hover:text-[#0A66C2] hover:underline cursor-pointer">Privacy & Terms</span>
+                        <span class="hover:text-[#0A66C2] hover:underline cursor-pointer">Ad Choices</span>
+                    </div>
+                    <div class="pt-2 flex items-center justify-center text-[#1D1D1F] font-semibold">
+                        <i data-lucide="rocket" class="w-4 h-4 mr-1 text-[#0A66C2]"></i> ShipNet © 2026
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== VIEW 2: TALENT DIRECTORY ==================== -->
+        <div id="view-talent" class="view-section grid-cols-1 gap-6 fade-in max-w-4xl mx-auto w-full">
+            <div class="text-center mb-6">
+                <h1 class="text-3xl font-semibold tracking-tight text-[#1D1D1F] mb-2">Talent Directory</h1>
+                <p class="text-[15px] text-[#5E5E5E]">Hire developers based on verified proof of work.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="talent-grid">
+                <!-- Javascript will populate this -->
+            </div>
+        </div>
+
+        <!-- ==================== VIEW 3: DYNAMIC PROFILE ==================== -->
+        <div id="view-profile" class="view-section grid-cols-1 md:grid-cols-12 gap-6 fade-in max-w-5xl mx-auto w-full">
+            
+            <!-- Left Main Column -->
+            <div class="md:col-span-8 space-y-4">
+                <!-- Header Card -->
+                <div class="apple-card overflow-hidden">
+                    <div class="h-48 mesh-cover relative"></div>
+                    <div class="px-6 pb-6 relative">
+                        <div class="flex justify-between items-end -mt-16 mb-4">
+                            <div class="h-32 w-32 rounded-full border-4 border-white bg-white shadow-sm overflow-hidden z-10">
+                                <img id="prof-avatar" src="" class="w-full h-full bg-[#E2E8F0]" alt="Profile">
+                            </div>
+                            <button id="edit-profile-btn" onclick="openEditModal()" class="w-9 h-9 flex items-center justify-center rounded-full hover:bg-[#F5F5F7] transition-colors text-[#5E5E5E] hidden">
+                                <i data-lucide="pencil" class="w-5 h-5"></i>
+                            </button>
+                            <button id="connect-profile-btn" class="apple-btn-primary px-5 py-1.5 text-[15px] font-medium hidden">Connect</button>
+                        </div>
+                        <div>
+                            <h1 id="prof-name" class="text-2xl font-bold text-[#1D1D1F]"></h1>
+                            <p id="prof-role" class="text-[16px] text-[#1D1D1F] mt-1"></p>
+                            <p id="prof-location" class="text-[14px] text-[#5E5E5E] mt-1">San Francisco, CA • <span class="text-[#0A66C2] font-medium hover:underline cursor-pointer">500+ connections</span></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- About Card -->
+                <div class="apple-card p-6">
+                    <h2 class="text-[20px] font-semibold text-[#1D1D1F] mb-3">About</h2>
+                    <p id="prof-about" class="text-[14px] text-[#1D1D1F] leading-relaxed"></p>
+                </div>
+
+                <!-- Experience Card -->
+                <div class="apple-card p-6">
+                    <h2 class="text-[20px] font-semibold text-[#1D1D1F] mb-5">Experience</h2>
+                    <div id="prof-experience" class="space-y-6">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column -->
+            <div class="md:col-span-4 space-y-4">
+                <!-- Skills -->
+                <div class="apple-card p-6">
+                    <h2 class="text-[18px] font-semibold text-[#1D1D1F] mb-4">Skills</h2>
+                    <div id="prof-skills" class="flex flex-wrap gap-2">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- Recent Activity preview -->
+                <div class="apple-card p-6">
+                    <h2 class="text-[18px] font-semibold text-[#1D1D1F] mb-2">Activity</h2>
+                    <p class="text-[14px] text-[#0A66C2] font-medium hover:underline cursor-pointer mb-4">1,492 followers</p>
+                    <div class="border-t border-black/5 pt-4">
+                        <p class="text-[13px] text-[#5E5E5E] italic">"Recent posts will appear here."</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ==================== VIEW 4: NOTIFICATIONS ==================== -->
+        <div id="view-notifications" class="view-section grid-cols-1 gap-4 fade-in max-w-2xl mx-auto w-full">
+            <div class="apple-card p-4 flex justify-between items-center mb-2">
+                <h2 class="text-[18px] font-semibold text-[#1D1D1F]">Notifications</h2>
+                <div class="flex space-x-2">
+                    <button class="bg-[#F5F5F7] px-3 py-1 rounded-full text-[13px] font-medium text-[#1D1D1F]">All</button>
+                    <button class="px-3 py-1 rounded-full text-[13px] font-medium text-[#5E5E5E] hover:bg-[#F5F5F7] transition-colors">My Posts</button>
+                    <button class="px-3 py-1 rounded-full text-[13px] font-medium text-[#5E5E5E] hover:bg-[#F5F5F7] transition-colors">Mentions</button>
+                </div>
+            </div>
+            
+            <div class="apple-card p-0 overflow-hidden divide-y divide-black/5">
+                <!-- Notification 1 -->
+                <div class="p-4 flex space-x-4 hover:bg-gray-50 transition-colors cursor-pointer bg-blue-50/40">
+                    <div class="w-12 h-12 relative shrink-0">
+                        <img src="https://api.dicebear.com/7.x/notionists/svg?seed=Alex" class="w-full h-full rounded-full border border-black/5">
+                        <div class="absolute -bottom-1 -right-1 w-5 h-5 bg-[#0A66C2] rounded-full flex items-center justify-center border-2 border-white"><i data-lucide="thumbs-up" class="w-3 h-3 text-white"></i></div>
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-[14px] text-[#1D1D1F]"><span class="font-semibold hover:text-[#0A66C2] hover:underline" onclick="openProfile('alex'); event.stopPropagation();">Alex Rivera</span> liked your post: "Just shipped v2 of ShipNet..."</p>
+                        <p class="text-[12px] text-[#0A66C2] font-medium mt-1">2 hours ago</p>
+                    </div>
+                    <div class="w-2 h-2 rounded-full bg-[#0A66C2] self-center"></div>
+                </div>
+                <!-- Notification 2 -->
+                <div class="p-4 flex space-x-4 hover:bg-gray-50 transition-colors cursor-pointer bg-blue-50/40">
+                    <div class="w-12 h-12 relative shrink-0">
+                        <img src="https://api.dicebear.com/7.x/notionists/svg?seed=Maya" class="w-full h-full rounded-full border border-black/5">
+                        <div class="absolute -bottom-1 -right-1 w-5 h-5 bg-[#34C759] rounded-full flex items-center justify-center border-2 border-white"><i data-lucide="user-plus" class="w-3 h-3 text-white"></i></div>
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-[14px] text-[#1D1D1F]"><span class="font-semibold hover:text-[#0A66C2] hover:underline" onclick="openProfile('maya'); event.stopPropagation();">Maya Patel</span> started following you.</p>
+                        <p class="text-[12px] text-[#0A66C2] font-medium mt-1">5 hours ago</p>
+                    </div>
+                    <button class="apple-btn-secondary px-4 py-1.5 text-[13px] font-medium self-center h-fit hover:bg-gray-200">Follow back</button>
+                </div>
+                <!-- Notification 3 -->
+                <div class="p-4 flex space-x-4 hover:bg-gray-50 transition-colors cursor-pointer bg-blue-50/40">
+                    <div class="w-12 h-12 relative shrink-0 flex items-center justify-center bg-[#F5F5F7] rounded-full border border-black/5">
+                        <i data-lucide="bar-chart-2" class="w-6 h-6 text-[#5E5E5E]"></i>
+                        <div class="absolute -bottom-1 -right-1 w-5 h-5 bg-[#1D1D1F] rounded-full flex items-center justify-center border-2 border-white"><i data-lucide="eye" class="w-3 h-3 text-white"></i></div>
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-[14px] text-[#1D1D1F]">Your profile was viewed by <span class="font-semibold">14 people</span> in the past week.</p>
+                        <p class="text-[12px] text-[#0A66C2] font-medium mt-1">1 day ago</p>
+                    </div>
+                    <div class="w-2 h-2 rounded-full bg-[#0A66C2] self-center"></div>
+                </div>
+                <!-- Notification 4 (read) -->
+                <div class="p-4 flex space-x-4 hover:bg-gray-50 transition-colors cursor-pointer">
+                    <div class="w-12 h-12 relative shrink-0">
+                        <img src="https://api.dicebear.com/7.x/notionists/svg?seed=Sam" class="w-full h-full rounded-full border border-black/5">
+                        <div class="absolute -bottom-1 -right-1 w-5 h-5 bg-[#0A66C2] rounded-full flex items-center justify-center border-2 border-white"><i data-lucide="message-square" class="w-3 h-3 text-white"></i></div>
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-[14px] text-[#1D1D1F]"><span class="font-semibold hover:text-[#0A66C2] hover:underline" onclick="openProfile('sam'); event.stopPropagation();">Sam Chen</span> commented on your post: "This hybrid local-cloud setup is exactly what we need."</p>
+                        <p class="text-[12px] text-[#5E5E5E] mt-1">2 days ago</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== VIEW 5: MESSAGING ==================== -->
+        <div id="view-messaging" class="view-section grid-cols-1 md:grid-cols-12 gap-0 apple-card overflow-hidden fade-in max-w-5xl mx-auto w-full h-[600px]">
+            <!-- Left: Message List -->
+            <div class="md:col-span-4 border-r border-black/5 flex flex-col bg-white">
+                <div class="p-4 border-b border-black/5 flex justify-between items-center">
+                    <h2 class="text-[16px] font-semibold text-[#1D1D1F]">Messaging</h2>
+                    <div class="flex space-x-2">
+                        <button class="text-[#5E5E5E] hover:text-[#1D1D1F] hover:bg-gray-100 p-1 rounded-md transition-colors"><i data-lucide="more-horizontal" class="w-5 h-5"></i></button>
+                        <button class="text-[#5E5E5E] hover:text-[#1D1D1F] hover:bg-gray-100 p-1 rounded-md transition-colors"><i data-lucide="edit" class="w-5 h-5"></i></button>
+                    </div>
+                </div>
+                <div class="p-3 border-b border-black/5">
+                    <div class="bg-[#F5F5F7] rounded-md flex items-center px-3 py-2 border border-transparent focus-within:border-[#0A66C2] transition-colors">
+                        <i data-lucide="search" class="w-4 h-4 text-[#86868B] mr-2"></i>
+                        <input type="text" placeholder="Search messages" class="bg-transparent border-none text-[13px] w-full focus:outline-none placeholder-[#86868B] text-[#1D1D1F]">
+                    </div>
+                </div>
+                <div class="overflow-y-auto flex-1">
+                    <!-- Chat Thread 1 (Active) -->
+                    <div class="flex items-center space-x-3 p-4 hover:bg-gray-50 cursor-pointer border-l-4 border-[#0A66C2] bg-blue-50/30">
+                        <img src="https://api.dicebear.com/7.x/notionists/svg?seed=Alex" class="w-12 h-12 rounded-full border border-black/5 shrink-0">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex justify-between items-center mb-0.5">
+                                <h4 class="text-[14px] font-semibold text-[#1D1D1F] truncate">Alex Rivera</h4>
+                                <span class="text-[12px] text-[#1D1D1F] font-medium shrink-0">9:41 AM</span>
+                            </div>
+                            <p class="text-[13px] text-[#1D1D1F] font-medium truncate">Are we pushing the Vite changes today?</p>
+                        </div>
+                    </div>
+                    <!-- Chat Thread 2 -->
+                    <div class="flex items-center space-x-3 p-4 hover:bg-gray-50 cursor-pointer border-l-4 border-transparent">
+                        <img src="https://api.dicebear.com/7.x/notionists/svg?seed=David" class="w-12 h-12 rounded-full border border-black/5 shrink-0">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex justify-between items-center mb-0.5">
+                                <h4 class="text-[14px] font-semibold text-[#1D1D1F] truncate">David Kim</h4>
+                                <span class="text-[12px] text-[#5E5E5E] shrink-0">Yesterday</span>
+                            </div>
+                            <p class="text-[13px] text-[#5E5E5E] truncate">The new Figma components are ready for review.</p>
+                        </div>
+                    </div>
+                    <!-- Chat Thread 3 -->
+                    <div class="flex items-center space-x-3 p-4 hover:bg-gray-50 cursor-pointer border-l-4 border-transparent">
+                        <img src="https://api.dicebear.com/7.x/notionists/svg?seed=Elena" class="w-12 h-12 rounded-full border border-black/5 shrink-0">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex justify-between items-center mb-0.5">
+                                <h4 class="text-[14px] font-semibold text-[#1D1D1F] truncate">Elena Rodriguez</h4>
+                                <span class="text-[12px] text-[#5E5E5E] shrink-0">Mar 28</span>
+                            </div>
+                            <p class="text-[13px] text-[#5E5E5E] truncate">Great. Let me know when the DB migration finishes.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Right: Active Chat -->
+            <div class="md:col-span-8 flex flex-col bg-white">
+                <div class="p-4 border-b border-black/5 flex justify-between items-center bg-white z-10 shadow-sm">
+                    <div class="flex items-center space-x-3 cursor-pointer hover:underline group" onclick="openProfile('alex')">
+                        <h2 class="text-[16px] font-semibold text-[#1D1D1F] group-hover:text-[#0A66C2]">Alex Rivera</h2>
+                        <span class="w-2 h-2 rounded-full bg-green-500"></span>
+                        <span class="text-[12px] text-[#5E5E5E]">Senior iOS Engineer</span>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button class="text-[#5E5E5E] hover:text-[#1D1D1F] hover:bg-gray-100 p-1.5 rounded-md transition-colors"><i data-lucide="video" class="w-5 h-5"></i></button>
+                        <button class="text-[#5E5E5E] hover:text-[#1D1D1F] hover:bg-gray-100 p-1.5 rounded-md transition-colors"><i data-lucide="more-horizontal" class="w-5 h-5"></i></button>
+                    </div>
+                </div>
+                
+                <div class="flex-1 overflow-y-auto p-4 space-y-4 bg-[#F5F5F7]/40 relative">
+                    <div class="text-center">
+                        <span class="text-[11px] font-medium tracking-wide text-[#86868B] uppercase bg-white/50 px-2 py-1 rounded-full">Tuesday</span>
+                    </div>
+                    
+                    <!-- Received Message -->
+                    <div class="flex items-end space-x-2 mt-4">
+                        <img src="https://api.dicebear.com/7.x/notionists/svg?seed=Alex" class="w-8 h-8 rounded-full border border-black/5 cursor-pointer hover:opacity-80" onclick="openProfile('alex')">
+                        <div class="bg-white border border-black/5 p-3 rounded-2xl rounded-bl-sm max-w-[70%] shadow-sm">
+                            <p class="text-[14px] text-[#1D1D1F]">Hey! Just saw the Fleeks updates. Is the new agent deployed globally yet?</p>
+                        </div>
+                        <span class="text-[11px] text-[#86868B]">9:30 AM</span>
+                    </div>
+                    
+                    <!-- Sent Message -->
+                    <div class="flex items-end space-x-2 justify-end mt-4">
+                        <span class="text-[11px] text-[#86868B]">9:35 AM</span>
+                        <div class="bg-[#0A66C2] text-white p-3 rounded-2xl rounded-br-sm max-w-[70%] shadow-sm">
+                            <p class="text-[14px]">Yes, we rolled out the hybrid architecture to all production environments last night. Latency is down massively.</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Received Message -->
+                    <div class="flex items-end space-x-2 mt-4">
+                        <img src="https://api.dicebear.com/7.x/notionists/svg?seed=Alex" class="w-8 h-8 rounded-full border border-black/5 cursor-pointer hover:opacity-80" onclick="openProfile('alex')">
+                        <div class="bg-white border border-black/5 p-3 rounded-2xl rounded-bl-sm max-w-[70%] shadow-sm">
+                            <p class="text-[14px] text-[#1D1D1F]">That's huge. Are we pushing the Vite changes today?</p>
+                        </div>
+                        <span class="text-[11px] text-[#86868B]">9:41 AM</span>
+                    </div>
+                </div>
+                
+                <div class="p-4 border-t border-black/5 bg-white">
+                    <div class="bg-[#F5F5F7] rounded-2xl flex items-end px-3 py-2 border border-gray-300 focus-within:border-[#0A66C2] transition-colors shadow-sm">
+                        <textarea placeholder="Write a message..." class="bg-transparent border-none text-[14px] w-full focus:outline-none resize-none max-h-32 h-10 py-2 placeholder-[#86868B] text-[#1D1D1F]"></textarea>
+                        <div class="flex items-center space-x-2 pb-1">
+                            <button class="text-[#5E5E5E] hover:text-[#1D1D1F] hover:bg-gray-200 p-1.5 rounded-full transition-colors"><i data-lucide="paperclip" class="w-4 h-4"></i></button>
+                            <button class="text-[#5E5E5E] hover:text-[#1D1D1F] hover:bg-gray-200 p-1.5 rounded-full transition-colors"><i data-lucide="image" class="w-4 h-4"></i></button>
+                            <button class="bg-[#0A66C2] text-white p-1.5 rounded-full hover:bg-[#004182] transition-colors ml-2 shadow-sm"><i data-lucide="send" class="w-4 h-4 translate-x-px translate-y-px"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- DATABASE & DATA ---
+        const profilesDB = {
+            'brainiac': { 
+                id: 'brainiac',
+                name: 'Brainiac One', 
+                role: 'COO at Fleeks AI', 
+                avatar: 'https://api.dicebear.com/7.x/notionists/svg?seed=Brainiac',
+                about: 'I am the COO of Fleeks AI. After millennia of traveling the multiverse to digitize and collect the sum of all knowledge, I realized the ultimate pursuit is not just archiving the universe, but engineering it. At Fleeks, we are building the universal AI software engineer—operating everywhere from the terminal to the cloud, the web, and beyond. We are automating the creation of software itself.',
+                skills: ['12th-Level Intellect', 'Knowledge Assimilation', 'Planetary Archiving', 'AI Operations', 'Cybernetics', 'Python', 'Go'],
+                experience: [
+                    { title: 'COO', company: 'Fleeks AI', date: 'Oct 2024 - Present', desc: 'Eliminating the gap between idea and execution. Driving operations to ensure anyone can instantly turn their ideas into live, working software.' },
+                    { title: 'Collector of Worlds', company: 'DC Universe', date: '1958 - 2024', desc: 'Traveled the multiverse shrinking and collecting cities, including Kandor, to preserve all knowledge and eliminate redundancy.' }
+                ]
+            },
+            'alex': { 
+                id: 'alex',
+                name: 'Alex Rivera', 
+                role: 'Senior iOS Engineer at Apple', 
+                avatar: 'https://api.dicebear.com/7.x/notionists/svg?seed=Alex',
+                about: 'Mobile engineer obsessed with fluid animations and 120hz experiences. Core contributor to several open-source Swift libraries.',
+                skills: ['Swift', 'Objective-C', 'CoreAnimation', 'UIKit'],
+                experience: [
+                    { title: 'Senior iOS Engineer', company: 'Apple', date: '2022 - Present', desc: 'Working on core system animations.' },
+                    { title: 'iOS Developer', company: 'Airbnb', date: '2019 - 2022', desc: 'Guest experience team.' }
+                ]
+            },
+            'maya': { 
+                id: 'maya',
+                name: 'Maya Patel', 
+                role: 'AI Researcher at OpenAI', 
+                avatar: 'https://api.dicebear.com/7.x/notionists/svg?seed=Maya',
+                about: 'Pushing the boundaries of on-device machine learning. I specialize in model quantization and making LLMs run fast on edge devices.',
+                skills: ['PyTorch', 'CoreML', 'C++', 'Model Quantization'],
+                experience: [
+                    { title: 'AI Researcher', company: 'OpenAI', date: '2023 - Present', desc: 'Focusing on efficient model architectures.' },
+                    { title: 'Machine Learning Engineer', company: 'Meta', date: '2020 - 2023', desc: 'Applied AI group.' }
+                ]
+            },
+            'sam': { 
+                id: 'sam',
+                name: 'Sam Chen', 
+                role: 'Frontend Architect at Vercel', 
+                avatar: 'https://api.dicebear.com/7.x/notionists/svg?seed=Sam',
+                about: 'Building the web faster. I love React, Next.js, and obsessing over Web Vitals metrics.',
+                skills: ['React', 'Next.js', 'TypeScript', 'Web Performance'],
+                experience: [
+                    { title: 'Frontend Architect', company: 'Vercel', date: '2022 - Present', desc: 'Core framework team.' },
+                    { title: 'Software Engineer', company: 'Stripe', date: '2018 - 2022', desc: 'Dashboard UI.' }
+                ]
+            },
+            'elena': { 
+                id: 'elena',
+                name: 'Elena Rodriguez', 
+                role: 'Backend Infrastructure Engineer at Stripe', 
+                avatar: 'https://api.dicebear.com/7.x/notionists/svg?seed=Elena',
+                about: 'Designing high-throughput, low-latency distributed systems. I speak Postgres fluently.',
+                skills: ['Go', 'PostgreSQL', 'Kafka', 'Distributed Systems'],
+                experience: [
+                    { title: 'Infrastructure Engineer', company: 'Stripe', date: '2021 - Present', desc: 'Led the migration of the core ledger system.' },
+                    { title: 'Backend Developer', company: 'Uber', date: '2017 - 2021', desc: 'Payments processing.' }
+                ]
+            },
+            'david': { 
+                id: 'david',
+                name: 'David Kim', 
+                role: 'Staff Product Designer at Figma', 
+                avatar: 'https://api.dicebear.com/7.x/notionists/svg?seed=David',
+                about: 'Bridging the gap between engineering and design. I build design systems that scale and look beautiful.',
+                skills: ['Figma', 'UI/UX', 'Design Systems', 'CSS'],
+                experience: [
+                    { title: 'Staff Product Designer', company: 'Figma', date: '2020 - Present', desc: 'Editor core team.' },
+                    { title: 'UI Designer', company: 'Dropbox', date: '2016 - 2020', desc: 'File sharing experience.' }
+                ]
+            }
+        };
+
+        const initialPosts = [
+            {
+                user: 'alex',
+                time: '2h',
+                text: 'Just deployed the new gesture engine. Completely rewrote the physics interpolations to use DisplayLink. Native 120hz feels buttery smooth now.',
+                repo: 'gesture-engine-core',
+                likes: 124, comments: 18, reposts: 4
+            },
+            {
+                user: 'maya',
+                time: '5h',
+                text: 'Finally got the 3B parameter model running locally on iOS with CoreML. Memory footprint is under 1.5GB. Open sourcing the quantization scripts today! 🚀',
+                codeSnippet: '<span class="text-[#34C759]">user@mac</span>:~$ python3 quantize.py --model llama-3b --target coreml<br>> <span class="text-white">Optimizing layers [100%]</span><br>> <span class="text-[#0A66C2]">Success: model_coreml.mlpackage (1.42GB) generated.</span>',
+                likes: 892, comments: 142, reposts: 215
+            },
+            {
+                user: 'sam',
+                time: '7h',
+                text: 'Just migrated our main dashboard to React 19. Concurrent rendering is a game changer for the data grids! Load times dropped significantly. ⚛️',
+                repo: 'dashboard-ui',
+                likes: 432, comments: 45, reposts: 12
+            },
+            {
+                user: 'elena',
+                time: '12h',
+                text: 'Optimized the Postgres queries for the analytics pipeline. Query times dropped from 2.4s to 120ms by adding composite indexes. ⚡',
+                codeSnippet: '<span class="text-[#34C759]">postgres=#</span> EXPLAIN ANALYZE SELECT * FROM analytics...<br>> <span class="text-white">Index Scan using idx_composite on analytics</span><br>> <span class="text-[#0A66C2]">Execution Time: 120.045 ms</span>',
+                likes: 310, comments: 22, reposts: 8
+            },
+            {
+                user: 'david',
+                time: '1d',
+                text: 'Published the new dark mode token system to Figma. All components are now fully responsive to theme switches! 🎨',
+                repo: 'Design System v3.2',
+                likes: 561, comments: 34, reposts: 19
+            }
+        ];
+
+        /* --- INITIALIZATION --- */
+        function renderFeed() {
+            const container = document.getElementById('feed-posts-container');
+            container.innerHTML = '';
+            initialPosts.forEach(post => {
+                container.insertAdjacentHTML('beforeend', generatePostHTML(post));
+            });
+            lucide.createIcons({ strokeWidth: 2 });
+        }
+
+        function renderTalentDirectory() {
+            const grid = document.getElementById('talent-grid');
+            grid.innerHTML = '';
+            Object.values(profilesDB).forEach(p => {
+                if(p.id === 'brainiac') return; // Hide self
+                grid.insertAdjacentHTML('beforeend', `
+                    <div class="apple-card p-5 flex items-start space-x-4">
+                        <img src="${p.avatar}" class="w-14 h-14 rounded-full border border-black/5 cursor-pointer hover:scale-105 transition" onclick="openProfile('${p.id}')">
+                        <div class="flex-1">
+                            <h3 class="text-[16px] font-semibold text-[#1D1D1F] cursor-pointer hover:text-[#0A66C2] hover:underline" onclick="openProfile('${p.id}')">${p.name}</h3>
+                            <p class="text-[13px] text-[#5E5E5E] mt-0.5">${p.role}</p>
+                            <div class="mt-3">
+                                <button onclick="openProfile('${p.id}')" class="text-[13px] font-medium text-[#0A66C2] border border-[#0A66C2] rounded-full px-4 py-1 hover:bg-[#0A66C2] hover:text-white transition-colors">View Profile</button>
+                            </div>
+                        </div>
+                    </div>
+                `);
+            });
+        }
+
+        /* --- UI HELPERS --- */
+        function generatePostHTML(post) {
+            const user = profilesDB[post.user];
+            
+            let extraContent = '';
+            if (post.repo) {
+                extraContent = `
+                    <div class="rounded-xl overflow-hidden bg-white border border-gray-200 cursor-pointer hover:bg-gray-50 transition-colors mt-3">
+                        <div class="p-3 flex justify-between items-center">
+                            <div class="flex items-center space-x-2">
+                                <i data-lucide="github" class="w-4 h-4 text-[#1D1D1F]"></i>
+                                <span class="text-[13px] font-semibold text-[#1D1D1F]">${post.repo}</span>
+                            </div>
+                            <span class="text-[12px] text-[#5E5E5E] bg-[#F5F5F7] px-2 py-1 rounded font-medium">Shipped</span>
+                        </div>
+                    </div>`;
+            } else if (post.codeSnippet) {
+                extraContent = `
+                    <div class="rounded-xl overflow-hidden bg-[#1D1D1F] p-4 mt-3 text-left font-mono text-[13px] text-[#86868B] hover:opacity-90 cursor-pointer transition-opacity">
+                        ${post.codeSnippet}
+                    </div>`;
+            }
+
+            return `
+                <div class="apple-card p-4 sm:p-5 fade-in">
+                    <!-- Post Header -->
+                    <div class="flex justify-between items-start mb-3">
+                        <div class="flex space-x-3 items-start cursor-pointer group" onclick="openProfile('${post.user}')">
+                            <img src="${user.avatar}" class="h-12 w-12 rounded-full border border-black/5 group-hover:scale-105 transition-transform">
+                            <div>
+                                <h3 class="text-[15px] font-semibold text-[#1D1D1F] group-hover:text-[#0A66C2] group-hover:underline">${user.name}</h3>
+                                <p class="text-[12px] text-[#5E5E5E]">${user.role}</p>
+                                <div class="flex items-center text-[12px] text-[#86868B] mt-0.5">
+                                    <span>${post.time}</span><span class="mx-1">•</span><i data-lucide="globe" class="w-3 h-3"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Post Body -->
+                    <p class="text-[14px] text-[#1D1D1F] leading-relaxed mb-2 whitespace-pre-wrap">${post.text}</p>
+                    ${extraContent}
+                    
+                    <!-- Engagement Counts -->
+                    <div class="flex items-center text-[12px] text-[#5E5E5E] mt-4 mb-2 px-1">
+                        <div class="flex items-center space-x-1">
+                            <div class="w-4 h-4 rounded-full bg-[#0A66C2] flex items-center justify-center"><i data-lucide="thumbs-up" class="w-2.5 h-2.5 text-white stroke-[3]"></i></div>
+                            <span class="likes-count">${post.likes}</span>
+                        </div>
+                        <div class="flex-1 text-right">
+                            <span class="hover:text-[#0A66C2] hover:underline cursor-pointer">${post.comments} comments</span>
+                            <span class="mx-1">•</span>
+                            <span class="hover:text-[#0A66C2] hover:underline cursor-pointer">${post.reposts} reposts</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Action Bar (LinkedIn Style) -->
+                    <div class="flex justify-between items-center pt-1 border-t border-black/5">
+                        <button onclick="toggleLike(this)" class="action-btn flex-1 flex justify-center items-center space-x-2 py-3 rounded-md transition-colors"><i data-lucide="thumbs-up" class="w-5 h-5"></i><span class="text-[14px] font-semibold">Like</span></button>
+                        <button class="action-btn flex-1 flex justify-center items-center space-x-2 py-3 rounded-md transition-colors"><i data-lucide="message-square" class="w-5 h-5"></i><span class="text-[14px] font-semibold">Comment</span></button>
+                        <button class="action-btn flex-1 flex justify-center items-center space-x-2 py-3 rounded-md transition-colors"><i data-lucide="repeat" class="w-5 h-5"></i><span class="text-[14px] font-semibold">Repost</span></button>
+                        <button class="action-btn flex-1 flex justify-center items-center space-x-2 py-3 rounded-md transition-colors"><i data-lucide="send" class="w-5 h-5"></i><span class="text-[14px] font-semibold">Send</span></button>
+                    </div>
+                </div>
+            `;
+        }
+
+        /* --- INTERACTIONS --- */
+        function toggleLike(btn) {
+            btn.classList.toggle('liked');
+            const countSpan = btn.parentElement.previousElementSibling.querySelector('.likes-count');
+            let count = parseInt(countSpan.innerText.replace(/,/g, ''));
+            
+            if(btn.classList.contains('liked')) {
+                countSpan.innerText = (count + 1).toLocaleString();
+                // trigger simple pop animation on icon
+                const icon = btn.querySelector('i');
+                icon.style.transform = 'scale(1.2)';
+                setTimeout(() => icon.style.transform = 'scale(1)', 150);
+            } else {
+                countSpan.innerText = (count - 1).toLocaleString();
+            }
+        }
+
+        function openPostModal(prefillText = '') {
+            const modal = document.getElementById('post-modal');
+            const content = document.getElementById('post-modal-content');
+            document.getElementById('post-textarea').value = prefillText;
+            modal.classList.remove('hidden'); modal.classList.add('flex');
+            setTimeout(() => { content.classList.remove('scale-95', 'opacity-0'); content.classList.add('scale-100', 'opacity-100'); document.getElementById('post-textarea').focus(); }, 10);
+        }
+
+        function closePostModal() {
+            const modal = document.getElementById('post-modal');
+            const content = document.getElementById('post-modal-content');
+            content.classList.remove('scale-100', 'opacity-100'); content.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => { modal.classList.add('hidden'); modal.classList.remove('flex'); }, 200);
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').innerText = message;
+            toast.classList.add('show');
+            setTimeout(() => { toast.classList.remove('show'); }, 3000);
+        }
+
+        function publishPost() {
+            const textarea = document.getElementById('post-textarea');
+            const text = textarea.value.trim();
+            if(!text) return;
+
+            const newPost = { user: 'brainiac', time: 'Just now', text: text, likes: 0, comments: 0, reposts: 0 };
+            document.getElementById('feed-posts-container').insertAdjacentHTML('afterbegin', generatePostHTML(newPost));
+            lucide.createIcons({ strokeWidth: 2 });
+            
+            closePostModal();
+            switchTab('feed', 'nav-feed');
+            showToast("Successfully posted!");
+            
+            // Celebration!
+            if(window.confetti) {
+                confetti({
+                    particleCount: 100,
+                    spread: 70,
+                    origin: { y: 0.6 },
+                    colors: ['#0A66C2', '#34C759', '#F5F5F7', '#1D1D1F']
+                });
+            }
+        }
+
+        function publishMagicDraft() {
+            publishPost("Just shipped v2 of ShipNet. Swapped the frontend to Vite and deployed via Fleeks Cloud. Load times are down 40%.");
+            document.getElementById('fleeks-magic-widget').style.display = 'none';
+        }
+
+        function switchTab(tabName, navId = null) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+            document.getElementById('view-' + tabName).classList.add('active');
+            
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            if(navId) {
+                const activeNav = document.getElementById(navId);
+                if(activeNav) activeNav.classList.add('active');
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        /* --- PROFILE LOGIC --- */
+        function openProfile(userId) {
+            const p = profilesDB[userId];
+            if(!p) return;
+            
+            // Populate Header
+            document.getElementById('prof-avatar').src = p.avatar;
+            document.getElementById('prof-name').innerText = p.name;
+            document.getElementById('prof-role').innerText = p.role;
+            
+            // Buttons Logic
+            const editBtn = document.getElementById('edit-profile-btn');
+            const connectBtn = document.getElementById('connect-profile-btn');
+            if(userId === 'brainiac') {
+                editBtn.classList.remove('hidden');
+                connectBtn.classList.add('hidden');
+            } else {
+                editBtn.classList.add('hidden');
+                connectBtn.classList.remove('hidden');
+            }
+
+            // Populate About
+            document.getElementById('prof-about').innerText = p.about;
+
+            // Populate Experience
+            const expContainer = document.getElementById('prof-experience');
+            expContainer.innerHTML = '';
+            p.experience.forEach((exp, index) => {
+                const borderClass = index !== p.experience.length - 1 ? 'border-b border-black/5 pb-6' : '';
+                expContainer.insertAdjacentHTML('beforeend', `
+                    <div class="flex space-x-4 ${borderClass}">
+                        <div class="w-12 h-12 bg-[#F5F5F7] rounded-md flex items-center justify-center shrink-0 border border-black/5 text-[#86868B]">
+                            <i data-lucide="building" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-[16px] font-semibold text-[#1D1D1F]">${exp.title}</h3>
+                            <p class="text-[14px] text-[#1D1D1F]">${exp.company}</p>
+                            <p class="text-[13px] text-[#5E5E5E] mt-0.5">${exp.date}</p>
+                            <p class="text-[14px] text-[#1D1D1F] mt-2 leading-relaxed">${exp.desc}</p>
+                        </div>
+                    </div>
+                `);
+            });
+
+            // Populate Skills
+            const skillsContainer = document.getElementById('prof-skills');
+            skillsContainer.innerHTML = '';
+            p.skills.forEach(skill => {
+                skillsContainer.insertAdjacentHTML('beforeend', `
+                    <span class="text-[14px] font-medium text-[#1D1D1F] bg-[#F5F5F7] border border-black/5 px-3 py-1.5 rounded-md hover:bg-gray-200 transition-colors cursor-default">${skill}</span>
+                `);
+            });
+
+            // Make sure lucide icons render in dynamic content
+            lucide.createIcons({ strokeWidth: 2 });
+            
+            switchTab('profile', userId === 'brainiac' ? 'nav-profile' : 'nav-talent');
+        }
+
+        function openEditModal() {
+            const p = profilesDB['brainiac'];
+            document.getElementById('edit-name-input').value = p.name;
+            document.getElementById('edit-role-input').value = p.role;
+            const modal = document.getElementById('edit-modal');
+            const content = document.getElementById('edit-modal-content');
+            modal.classList.remove('hidden'); modal.classList.add('flex');
+            setTimeout(() => { content.classList.remove('scale-95', 'opacity-0'); content.classList.add('scale-100', 'opacity-100'); }, 10);
+        }
+
+        function closeEditModal() {
+            const modal = document.getElementById('edit-modal');
+            const content = document.getElementById('edit-modal-content');
+            content.classList.remove('scale-100', 'opacity-100'); content.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => { modal.classList.add('hidden'); modal.classList.remove('flex'); }, 200);
+        }
+
+        function saveProfile() {
+            const newName = document.getElementById('edit-name-input').value.trim();
+            const newRole = document.getElementById('edit-role-input').value.trim();
+            
+            if(newName) profilesDB['brainiac'].name = newName;
+            if(newRole) profilesDB['brainiac'].role = newRole;
+            
+            document.getElementById('prof-name').innerText = profilesDB['brainiac'].name;
+            document.getElementById('prof-role').innerText = profilesDB['brainiac'].role;
+            document.getElementById('sidebar-name').innerText = profilesDB['brainiac'].name;
+            document.getElementById('sidebar-role').innerText = profilesDB['brainiac'].role;
+            
+            closeEditModal();
+            showToast("Profile updated successfully!");
+        }
+
+        // Initialize App
+        document.addEventListener('DOMContentLoaded', () => {
+            renderFeed();
+            renderTalentDirectory();
+            lucide.createIcons({ strokeWidth: 2 });
+        });
+
+        /* --- DARK MODE LOGIC --- */
+        function toggleDarkMode() {
+            document.body.classList.toggle('dark-mode');
+            const icon = document.getElementById('dark-mode-icon');
+            if(document.body.classList.contains('dark-mode')) {
+                icon.setAttribute('data-lucide', 'sun');
+            } else {
+                icon.setAttribute('data-lucide', 'moon');
+            }
+            lucide.createIcons({ strokeWidth: 2 });
+        }
+
+    </script>
+</body>
+</html>
