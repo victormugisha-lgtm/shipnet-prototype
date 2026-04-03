@@ -1,0 +1,13 @@
+# Fleeks Lifecycle Hooks
+# Runs shell commands before/after tool execution and sessions.
+#
+# pre_tool:
+#   bash:
+#     - command: echo "Running shell command..."
+# post_tool:
+#   file_write:
+#     - command: echo "File written to $TOOL_PATH"
+# pre_session:
+#   - command: echo "Session starting"
+# post_session:
+#   - command: echo "Session ending"

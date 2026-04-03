@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Read:*",
+      "Write:*",
+      "Bash:*"
+    ],
+    "deny": [
+      "Bash:sudo:*",
+      "Write:/etc/*"
+    ]
+  },
+  "enableThinking": true,
+  "enableCaching": true
+}
